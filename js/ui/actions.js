@@ -413,10 +413,15 @@ export function ownFoodsDialog(options = {}) {
         formHost.closest('dialog')?.close();
       }
     };
+    // The "per 100 g/ml" legend follows the unit chosen in the form.
+    const per100 = h('strong', { class: 'small', 'aria-live': 'polite' }, format(S.foods.per100, { unit: fmt.unit(unit.value) }));
+    unit.addEventListener('change', () => {
+      per100.textContent = format(S.foods.per100, { unit: fmt.unit(unit.value) });
+    });
     formHost.replaceChildren(h('div', { class: 'card stack', style: 'box-shadow:none;border:1.5px solid var(--line)' },
       h('h3', {}, food ? S.foods.editFood : S.foods.newFood),
       h('div', { class: 'row' }, field('of-name', S.foods.name, name), field('of-brand', S.foods.brand, brand), field('of-unit', S.foods.unit, unit)),
-      h('strong', { class: 'small' }, format(S.foods.per100, { unit: fmt.unit(unit.value) })),
+      per100,
       h('div', { class: 'row' }, field('of-kcal', S.foods.kcal, kcal), field('of-protein', S.foods.protein, protein), field('of-carbs', S.foods.carbs, carbs), field('of-fat', S.foods.fat, fat)),
       errors,
       h('div', { class: 'toolbar' },
