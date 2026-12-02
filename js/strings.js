@@ -130,6 +130,7 @@ export const S = {
     per100: 'por 100 {unit}: {kcal} kcal',
     attribution: 'Valores médios da tabela ANSES-CIQUAL (CC BY 4.0).',
     newOwnFood: 'Criar alimento próprio',
+    copyMeal: 'Copiar esta refeição para…',
   },
 
   copyDay: {
@@ -140,6 +141,14 @@ export const S = {
     none: 'Nenhum',
     copied: 'Dia copiado para {n} dia(s).',
     nothing: 'Escolhe pelo menos um dia.',
+  },
+
+  copyMeal: {
+    title: 'Copiar {meal} do dia {n}',
+    intro: 'Nos dias escolhidos, {meal} passa a ser igual à do dia {n}. O que lá estiver é substituído; as outras refeições não mudam. Os dias sem esta refeição não a levam para a app.',
+    weekdays: 'Dias úteis',
+    weekend: 'Fim de semana',
+    copied: '{meal} copiada para {n} dia(s).',
   },
 
   scale: {
@@ -311,6 +320,7 @@ export const S = {
         heading: 'Poupar tempo',
         paragraphs: [
           'Copiar dia: no fundo de cada coluna. Repetir esta semana até ao fim: por cima da grelha.',
+          'Copiar esta refeição: no painel de uma célula, copia só essa refeição para os dias que escolheres (por exemplo, "Meio da manhã" só nos dias úteis). Os dias em que a refeição fica vazia não a levam para a app.',
           'Ajustar kcal: escala as quantidades de um dia ou do plano inteiro para um valor de energia.',
           'Modelos: guarda um plano como modelo (por exemplo, "Semana 1800 kcal") e usa-o em "Novo plano" para cada cliente novo.',
           'Rascunhos: guarda o plano de cada cliente num ficheiro .nutrilens-draft para o alterares mais tarde. A exportação seguinte atualiza o plano no telemóvel do cliente.',

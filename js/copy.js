@@ -1,5 +1,5 @@
-// Copying days and repeating weeks. Pure: works on the plan object.
-import { cloneItems } from './plan-model.js';
+// Copying days and meals, and repeating weeks. Pure: works on the plan object.
+import { cloneItems, getItems, setItems } from './plan-model.js';
 
 function cloneDay(day) {
   if (!day) return null;
@@ -14,6 +14,22 @@ export function copyDay(plan, from, targets) {
     const copy = cloneDay(plan.days[from]);
     if (copy) plan.days[to] = copy;
     else delete plan.days[to];
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * Copies one meal (cell [from] × [slotId]) to each day in [targets], replacing that meal there.
+ * The other meals of the target days are untouched; an empty source empties the targets' meal.
+ * Returns how many days were changed.
+ */
+export function copyMeal(plan, from, slotId, targets) {
+  const source = getItems(plan, from, slotId);
+  let changed = 0;
+  for (const to of targets) {
+    if (to === from || to < 0 || to >= plan.durationDays) continue;
+    setItems(plan, to, slotId, cloneItems(source));
     changed++;
   }
   return changed;

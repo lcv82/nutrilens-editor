@@ -7,7 +7,7 @@ import {
   mergeTemplates, newPlan, planAverage, planFileName, planFileText, planFromTemplate, readDraft, readTemplates,
   templatesText, toTemplate, validatePlan, weekday,
 } from '../plan-model.js';
-import { copyDay, filledDaysAfterWeek, repeatWeek } from '../copy.js';
+import { copyDay, copyMeal, filledDaysAfterWeek, repeatWeek } from '../copy.js';
 import { scaleDay, scalePlan } from '../scale.js';
 import { applyCsv, csvTemplate, readPlanCsv, unresolvedFoods } from '../csv.js';
 import { findExactFood, newOwnFood, sanitizeOwnFoods, searchFoods, searchKey, validateOwnFood } from '../foods.js';
@@ -181,7 +181,11 @@ export function renameSlotDialog(slot) {
 
 // Copy, repeat, scale -------------------------------------------------------------------------
 
-export function copyDayDialog(from) {
+/**
+ * Dialog to choose the days of the plan (except [from]) with shortcut buttons. [shortcuts] are
+ * `[label, (offset) => checked]` pairs shown before "Todos"/"Nenhum"; [onApply] gets the offsets.
+ */
+function dayPickerDialog({ title, intro, from, shortcuts, onApply }) {
   const plan = state.plan;
   const boxes = [];
   const picker = h('div', { class: 'day-picker' });
@@ -194,12 +198,12 @@ export function copyDayDialog(from) {
   const set = (predicate) => boxes.forEach((b) => { b.checked = predicate(Number(b.value)); });
   const errors = h('div');
   openDialog({
-    title: format(S.copyDay.title, { n: from + 1 }),
+    title,
     wide: true,
     body: [
-      h('p', {}, format(S.copyDay.intro, { n: from + 1 })),
+      h('p', {}, intro),
       h('div', { class: 'toolbar' },
-        h('button', { type: 'button', class: 'btn-secondary btn-small', onclick: () => set((o) => weekday(dateOf(o)) === weekday(dateOf(from))) }, S.copyDay.sameWeekday),
+        shortcuts.map(([label, predicate]) => h('button', { type: 'button', class: 'btn-secondary btn-small', onclick: () => set(predicate) }, label)),
         h('button', { type: 'button', class: 'btn-secondary btn-small', onclick: () => set(() => true) }, S.copyDay.all),
         h('button', { type: 'button', class: 'btn-ghost btn-small', onclick: () => set(() => false) }, S.copyDay.none)),
       picker,
@@ -216,13 +220,50 @@ export function copyDayDialog(from) {
             errors.replaceChildren(errorBox([S.copyDay.nothing]));
             return false;
           }
-          const n = copyDay(plan, from, targets);
-          commit();
-          toast(format(S.copyDay.copied, { n }));
+          onApply(targets);
           return true;
         },
       },
     ],
+  });
+}
+
+const sameWeekdayAs = (from) => (o) => weekday(dateOf(o)) === weekday(dateOf(from));
+
+export function copyDayDialog(from) {
+  dayPickerDialog({
+    title: format(S.copyDay.title, { n: from + 1 }),
+    intro: format(S.copyDay.intro, { n: from + 1 }),
+    from,
+    shortcuts: [[S.copyDay.sameWeekday, sameWeekdayAs(from)]],
+    onApply: (targets) => {
+      const n = copyDay(state.plan, from, targets);
+      commit();
+      toast(format(S.copyDay.copied, { n }));
+    },
+  });
+}
+
+/** Copies one meal of day [from] to other days (e.g. only Monday to Friday). */
+export function copyMealDialog(from, slotId) {
+  const slot = state.plan.slots.find((s) => s.id === slotId);
+  if (!slot) return;
+  const meal = slotName(slot);
+  const isWeekend = (o) => [0, 6].includes(weekday(dateOf(o)));
+  dayPickerDialog({
+    title: format(S.copyMeal.title, { meal, n: from + 1 }),
+    intro: format(S.copyMeal.intro, { meal, n: from + 1 }),
+    from,
+    shortcuts: [
+      [S.copyMeal.weekdays, (o) => !isWeekend(o)],
+      [S.copyMeal.weekend, isWeekend],
+      [S.copyDay.sameWeekday, sameWeekdayAs(from)],
+    ],
+    onApply: (targets) => {
+      const n = copyMeal(state.plan, from, slotId, targets);
+      commit();
+      toast(format(S.copyMeal.copied, { meal, n }));
+    },
   });
 }
 

@@ -430,6 +430,9 @@ function renderPanel() {
 
   const body = h('div', { class: 'panel-body stack' },
     items.length ? h('div', {}, itemRows) : h('p', { class: 'muted' }, S.panel.empty),
+    items.length
+      ? h('button', { type: 'button', class: 'btn-secondary btn-small', onclick: () => actions.copyMealDialog(sel.offset, slot.id) }, S.panel.copyMeal)
+      : null,
     h('label', { class: 'field', for: 'food-search' }, S.panel.search, search),
     results,
     h('p', { class: 'attribution' }, S.panel.attribution),
