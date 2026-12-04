@@ -43,6 +43,73 @@ function words(key) {
   return key.split(' ').filter(Boolean);
 }
 
+/**
+ * Linking words ignored by the search (normalized), as the app's SearchConnectors. Closed list,
+ * checked against tools/reference-foods/search_cases.json. "sem"/"without" are left out on purpose.
+ */
+export const CONNECTORS = Object.freeze([
+  'de', 'da', 'do', 'das', 'dos', 'd', 'e', 'com', 'a', 'o', 'as', 'os', 'ao', 'aos', 'na', 'no', 'nas', 'nos', 'em',
+  'of', 'and', 'with', 'the', 'in',
+]);
+const CONNECTOR_SET = new Set(CONNECTORS);
+
+/** The words without the linking words; all of them when nothing else is left. */
+function meaningful(list) {
+  const kept = list.filter((w) => !CONNECTOR_SET.has(w));
+  return kept.length ? kept : list;
+}
+
+/**
+ * Parses `search_synonyms.tsv` (`#` comments, a `from<TAB>to` header, one expansion per line),
+ * as the app's SearchSynonymsTsv. Entries are normalized; empty ones and from = to are dropped.
+ */
+export function parseSynonymsTsv(text) {
+  const entries = [];
+  for (const raw of String(text ?? '').replace(/^﻿/, '').split(/\r?\n/)) {
+    if (!raw.trim() || raw.startsWith('#') || raw === 'from\tto') continue;
+    const cells = raw.split('\t');
+    if (cells.length !== 2) continue;
+    const from = searchKey(cells[0]);
+    const to = searchKey(cells[1]);
+    if (from && to && from !== to) entries.push({ from, to, fromWords: meaningful(words(from)) });
+  }
+  return entries;
+}
+
+/** Expansions of the normalized query words: one per synonym whose words appear in a row. */
+export function expandQuery(queryWords, synonyms) {
+  const list = meaningful(queryWords);
+  const out = new Set();
+  for (const { to, fromWords } of synonyms) {
+    if (!fromWords.length || fromWords.length > list.length) continue;
+    for (let i = 0; i + fromWords.length <= list.length; i++) {
+      if (fromWords.every((w, j) => list[i + j] === w)) {
+        out.add([...list.slice(0, i), to, ...list.slice(i + fromWords.length)].join(' '));
+        break;
+      }
+    }
+  }
+  return [...out];
+}
+
+function variant(list) {
+  const kept = meaningful(list);
+  return { words: kept, phrase: list.join(' '), shortPhrase: kept.join(' ') };
+}
+
+/** The query as typed, then its synonym expansions, without repeats (as the app's SearchQuery). */
+export function queryVariants(query, synonyms = []) {
+  const list = words(searchKey(query));
+  if (!list.length) return [];
+  const seen = new Set();
+  return [variant(list), ...expandQuery(list, synonyms).map((q) => variant(words(q)))].filter((v) => {
+    const key = v.words.join(' ');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Pre-computes search keys. Own foods match on name and brand. */
 export function indexFoods(foods) {
   return foods.map((food) => {
@@ -52,34 +119,46 @@ export function indexFoods(foods) {
   });
 }
 
-function rank(key, keyWords, queryWords, phrase) {
-  if (!keyWords.length || !queryWords.every((w) => keyWords.some((k) => k.startsWith(w)))) return null;
-  if (key.startsWith(phrase)) return 0;
-  if (keyWords[0].startsWith(queryWords[0])) return 1;
+function rank(key, keyWords, v) {
+  if (!keyWords.length || !v.words.every((w) => keyWords.some((k) => k.startsWith(w)))) return null;
+  if (key.startsWith(v.phrase) || key.startsWith(v.shortPhrase)) return 0;
+  if (keyWords[0].startsWith(v.words[0])) return 1;
   return 2;
 }
 
+/** Code-unit order, as Kotlin's String.compareTo, so the app and the editor rank alike. */
+function compareKeys(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /**
- * Every word of the query must start a word of the name. Own foods come first, then the
- * reference table; within each, the app's ranking (prefix, first word, other; raw first; shorter).
+ * Linking words are ignored and every other word of the query must start a word of the name.
+ * Own foods come first, then the reference table; within each, the query as typed first and
+ * the foods found only through a synonym after, each with the app's ranking (prefix, first
+ * word, other; raw first; shorter; name). Same rule as the app's ReferenceFoodSearch.
  */
-export function searchFoods(query, ownIndex, referenceIndex, limit = 30) {
-  const queryWords = words(searchKey(query));
-  if (!queryWords.length) return [];
-  const phrase = queryWords.join(' ');
+export function searchFoods(query, ownIndex, referenceIndex, limit = 30, synonyms = []) {
+  const variants = queryVariants(query, synonyms);
+  if (!variants.length) return [];
+  const seen = new Set();
   const run = (index) =>
-    index
-      .map((e) => {
-        const ranks = [rank(e.pt, e.ptWords, queryWords, phrase), rank(e.en, e.enWords, queryWords, phrase)].filter((r) => r !== null);
-        return ranks.length ? { e, r: Math.min(...ranks), len: Math.min(e.pt.length, e.en.length || Infinity) } : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) =>
-        a.r - b.r ||
-        (a.e.enWords.includes('raw') ? 0 : 1) - (b.e.enWords.includes('raw') ? 0 : 1) ||
-        a.len - b.len ||
-        a.e.pt.localeCompare(b.e.pt))
-      .map((x) => x.e.food);
+    variants.flatMap((v) =>
+      index
+        .map((e) => {
+          if (seen.has(e.food)) return null;
+          const ranks = [rank(e.pt, e.ptWords, v), rank(e.en, e.enWords, v)].filter((r) => r !== null);
+          return ranks.length ? { e, r: Math.min(...ranks), len: Math.min(e.pt.length, e.en.length || Infinity) } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) =>
+          a.r - b.r ||
+          (a.e.enWords.includes('raw') ? 0 : 1) - (b.e.enWords.includes('raw') ? 0 : 1) ||
+          a.len - b.len ||
+          compareKeys(a.e.pt, b.e.pt))
+        .map((x) => {
+          seen.add(x.e.food);
+          return x.e.food;
+        }));
   return [...run(ownIndex), ...run(referenceIndex)].slice(0, limit);
 }
 

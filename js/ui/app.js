@@ -7,7 +7,7 @@ import {
   addDays, canMoveSlot, dayTotals, DURATION_PRESETS, getItems, itemFromFood, itemTotals, LIMITS, mealTotals, moveSlot, newPlan,
   planAverage, removeSlot, sanitizePlan, setDuration, setItems, slotItemCount, daysLostBy, weekCount,
 } from '../plan-model.js';
-import { indexFoods, parseReferenceTsv, sanitizeOwnFoods, searchFoods } from '../foods.js';
+import { indexFoods, parseReferenceTsv, parseSynonymsTsv, sanitizeOwnFoods, searchFoods } from '../foods.js';
 import { format } from '../text.js';
 import { KEYS, load, save } from '../storage.js';
 import { confirmDialog } from './dialogs.js';
@@ -23,6 +23,7 @@ export const state = {
   ownIndex: [],
   reference: [],
   referenceIndex: [],
+  synonyms: [], // search expansions (data/search_synonyms.tsv), as in the app
   templates: [],
   csvAliases: {},
   week: 0,
@@ -401,7 +402,7 @@ function renderPanel() {
 
   const results = h('ul', { class: 'results', id: 'food-results', role: 'listbox', 'aria-label': S.panel.search });
   const renderResults = () => {
-    const found = searchFoods(panelQuery, state.ownIndex, state.referenceIndex, 40);
+    const found = searchFoods(panelQuery, state.ownIndex, state.referenceIndex, 40, state.synonyms);
     if (panelQuery.trim() && !found.length) {
       results.replaceChildren(h('li', { class: 'small muted', style: 'padding:10px 12px' }, S.panel.noResults));
       return;
@@ -478,7 +479,18 @@ function defaultPlan() {
   return newPlan({ title: S.newPlan.defaultTitle, startDate: addDays(todayIso(), 1), durationDays: 7 });
 }
 
+/** The search synonyms are optional: without them the search still works, only without expansions. */
+async function loadSynonyms() {
+  try {
+    const response = await fetch('data/search_synonyms.tsv');
+    if (response.ok) state.synonyms = parseSynonymsTsv(await response.text());
+  } catch {
+    state.synonyms = [];
+  }
+}
+
 async function loadReference(app) {
+  await loadSynonyms();
   try {
     const response = await fetch('data/reference_foods.tsv');
     if (!response.ok) throw new Error(String(response.status));

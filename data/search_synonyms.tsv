@@ -1,0 +1,71 @@
+# Sinónimos da pesquisa de alimentos (Fase 13C). Ver README.md, secção "Sinónimos da pesquisa".
+# Cada linha: expressão escrita pelo utilizador <TAB> expressão que a tabela usa.
+# Só expressões seguras: a expansão traz o mesmo alimento com outro nome, nunca uma família inteira.
+# Os acentos, as maiúsculas e as palavras de ligação (de, com, of…) não contam ao comparar.
+from	to
+# Bebidas vegetais: a tabela diz "Bebida de …"
+leite de soja	bebida de soja
+leite de aveia	bebida de aveia
+leite de amêndoa	bebida de amêndoa
+leite de arroz	bebida de arroz
+leite de coco	bebida de coco
+leite de castanha	bebida de castanha
+soy milk	soy drink
+soya milk	soy drink
+oat milk	oat drink
+almond milk	almond drink
+rice milk	rice drink
+# Ovos e aves
+ovo de galinha	ovo
+ovos de galinha	ovo
+chicken egg	egg
+peito de peru	peru escalope
+bife de peru	peru escalope
+turkey breast	turkey escalope
+# Iogurtes de sabores: a tabela diz "com fruta" ou "aromatizado"
+iogurte de fruta	iogurte com fruta
+iogurte de frutas	iogurte com fruta
+iogurte de morango	iogurte com fruta
+iogurte de morango	iogurte aromatizado
+iogurte de pêssego	iogurte com fruta
+iogurte de pêssego	iogurte aromatizado
+iogurte de banana	iogurte com fruta
+iogurte de banana	iogurte aromatizado
+iogurte de ananás	iogurte com fruta
+iogurte de ananás	iogurte aromatizado
+iogurte de frutos vermelhos	iogurte com fruta
+iogurte de frutos vermelhos	iogurte aromatizado
+iogurte de frutos silvestres	iogurte com fruta
+iogurte de frutos silvestres	iogurte aromatizado
+iogurte de framboesa	iogurte com fruta
+iogurte de framboesa	iogurte aromatizado
+iogurte de manga	iogurte com fruta
+iogurte de manga	iogurte aromatizado
+iogurte de cereja	iogurte com fruta
+iogurte de cereja	iogurte aromatizado
+iogurte de limão	iogurte aromatizado
+iogurte de baunilha	iogurte aromatizado
+iogurte de coco	iogurte aromatizado
+strawberry yogurt	yogurt with fruits
+strawberry yogurt	yogurt flavoured
+# Português do Brasil → português europeu
+suco	sumo
+abobrinha	curgete
+berinjela	beringela
+abacaxi	ananás
+aipim	mandioca
+macaxeira	mandioca
+mamão	papaia
+mexerica	tangerina
+sorvete	gelado
+cebolinha	cebolinho
+alho poró	alho francês
+creme de leite	natas
+carne moída	carne picada
+leite desnatado	leite magro
+leite semidesnatado	leite meio gordo
+biscoito	bolacha
+# Inglês → nome que a tabela usa em inglês
+zucchini	courgette
+cilantro	coriander
+ground beef	minced beef

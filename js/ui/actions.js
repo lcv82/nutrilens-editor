@@ -404,7 +404,7 @@ export function ownFoodsDialog(options = {}) {
   const list = h('div');
   const formHost = h('div');
   const renderList = () => {
-    const foods = query.trim() ? searchFoods(query, state.ownIndex, [], 500) : [...state.ownFoods].sort((a, b) => a.name.localeCompare(b.name));
+    const foods = query.trim() ? searchFoods(query, state.ownIndex, [], 500, state.synonyms) : [...state.ownFoods].sort((a, b) => a.name.localeCompare(b.name));
     if (!state.ownFoods.length) {
       list.replaceChildren(h('p', { class: 'muted' }, S.foods.empty));
       return;
@@ -578,7 +578,7 @@ function resolveAndImport(lines, closeCsvDialog) {
       oninput: (e) => renderResults(e.target.value),
     });
     const renderResults = (q) => {
-      results.replaceChildren(...searchFoods(q, state.ownIndex, state.referenceIndex, 8).map((food) => h('li', {}, h('button', {
+      results.replaceChildren(...searchFoods(q, state.ownIndex, state.referenceIndex, 8, state.synonyms).map((food) => h('li', {}, h('button', {
         type: 'button',
         onclick: () => {
           chosen.set(searchKey(name), food);
